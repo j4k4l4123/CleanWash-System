@@ -41,9 +41,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
-        #mainContent {
-            transition: margin-top 0.3s ease-out;
-        }
         @media print {
             .no-print { display: none !important; }
         }
@@ -52,11 +49,8 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- Top Hover Trigger Area -->
-    <div id="navbarTriggerZone" class="fixed top-0 left-0 right-0 h-3 z-40 no-print" aria-hidden="true"></div>
-
     <!-- Top Navigation Bar -->
-    <header id="mainHeader" class="bg-white/95 backdrop-blur-sm border-b border-slate-200 fixed top-0 left-0 right-0 z-40 transition-all duration-300 ease-out transform -translate-y-full opacity-0 pointer-events-none shadow-md no-print">
+    <header id="mainHeader" class="bg-white/95 backdrop-blur-sm border-b border-slate-200 fixed top-0 left-0 right-0 z-40 transition-transform duration-300 ease-in-out shadow-xs no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Brand & Logo -->
@@ -165,7 +159,7 @@
     </header>
 
     <!-- Main Content Area -->
-    <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10">
+    <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10">
         <!-- Flash Messages -->
         @if (session('success'))
             <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start justify-between shadow-xs">
@@ -222,107 +216,58 @@
         </div>
     </footer>
 
-    <!-- Auto-hide Navbar Script on Cursor Movement -->
+    <!-- Auto-hide Navbar on Scroll Script -->
     <script>
         (function () {
             const header = document.getElementById('mainHeader');
-            const main = document.getElementById('mainContent');
-            const triggerZone = document.getElementById('navbarTriggerZone');
             const mobileMenu = document.getElementById('mobileMenu');
             if (!header) return;
 
-            let isHovering = false;
-            let hideTimer = null;
+            let lastScrollY = window.scrollY;
+            let ticking = false;
 
-            function getNavbarHeight() {
-                return header.offsetHeight || 64;
-            }
+            function updateNavbar() {
+                const currentScrollY = window.scrollY;
 
-            function showNavbar() {
-                clearTimeout(hideTimer);
-                header.classList.remove('-translate-y-full', 'opacity-0', 'pointer-events-none');
-                header.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
-                if (main) {
-                    main.style.marginTop = getNavbarHeight() + 'px';
-                }
-            }
-
-            function hideNavbar(immediate = false) {
-                clearTimeout(hideTimer);
-
-                // Tetap tampilkan jika menu mobile sedang terbuka
+                // Jangan sembunyikan jika menu mobile sedang terbuka
                 if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+                    header.classList.remove('-translate-y-full');
+                    ticking = false;
                     return;
                 }
 
-                if (immediate) {
-                    header.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
-                    header.classList.add('-translate-y-full', 'opacity-0', 'pointer-events-none');
-                    if (main) {
-                        main.style.marginTop = '0px';
-                    }
-                    return;
+                // Saat user berada di paling atas halaman (<= 20px), navbar SELALU kelihatan
+                if (currentScrollY <= 20) {
+                    header.classList.remove('-translate-y-full');
+                }
+                // Saat user scroll ke bawah, navigasi tertutup agar konten layar lebih lega
+                else if (currentScrollY > lastScrollY && currentScrollY > 70) {
+                    header.classList.add('-translate-y-full');
+                }
+                // Saat user scroll kembali ke atas, tampilkan kembali navigasi
+                else if (currentScrollY < lastScrollY) {
+                    header.classList.remove('-translate-y-full');
                 }
 
-                hideTimer = setTimeout(function () {
-                    if (!isHovering) {
-                        header.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
-                        header.classList.add('-translate-y-full', 'opacity-0', 'pointer-events-none');
-                        if (main) {
-                            main.style.marginTop = '0px';
-                        }
-                    }
-                }, 200);
+                lastScrollY = Math.max(0, currentScrollY);
+                ticking = false;
             }
+
+            window.addEventListener('scroll', function () {
+                if (!ticking) {
+                    window.requestAnimationFrame(updateNavbar);
+                    ticking = true;
+                }
+            }, { passive: true });
 
             // Global mobile menu toggle function
             window.toggleMobileMenu = function () {
                 if (!mobileMenu) return;
                 mobileMenu.classList.toggle('hidden');
                 if (!mobileMenu.classList.contains('hidden')) {
-                    showNavbar();
-                    requestAnimationFrame(function () {
-                        if (main) main.style.marginTop = getNavbarHeight() + 'px';
-                    });
-                } else {
-                    if (main) main.style.marginTop = (header.classList.contains('translate-y-0') ? 64 : 0) + 'px';
+                    header.classList.remove('-translate-y-full');
                 }
             };
-
-            // Saat kursor masuk ke area navbar
-            header.addEventListener('mouseenter', function () {
-                isHovering = true;
-                showNavbar();
-            });
-
-            // Saat kursor keluar dari area navbar
-            header.addEventListener('mouseleave', function (e) {
-                isHovering = false;
-                if (e.clientY > getNavbarHeight()) {
-                    hideNavbar();
-                }
-            });
-
-            // Area trigger tipis di batas atas layar
-            if (triggerZone) {
-                triggerZone.addEventListener('mouseenter', function () {
-                    showNavbar();
-                });
-                triggerZone.addEventListener('touchstart', function () {
-                    showNavbar();
-                }, { passive: true });
-            }
-
-            // Deteksi pergerakan kursor global
-            document.addEventListener('mousemove', function (e) {
-                // Muncul jika kursor berada di area atas layar (misal 50px dari atas)
-                if (e.clientY <= 50) {
-                    showNavbar();
-                } else if (!isHovering && e.clientY > ((header.classList.contains('translate-y-0') ? getNavbarHeight() : 0) + 15)) {
-                    // Sembunyi jika kursor berada di tengah atau bawah layar
-                    hideNavbar();
-                }
-            });
         })();
     </script>
 
