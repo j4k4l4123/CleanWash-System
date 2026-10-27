@@ -84,14 +84,22 @@ class PaymentController extends Controller
             'catatan' => 'nullable|string',
         ]);
 
-        $totalHarga = $order->total_harga;
-        $uangDiterima = $validated['uang_diterima'] ? (float) $validated['uang_diterima'] : $totalHarga;
+        $totalHarga = (float) $order->total_harga;
 
-        if ($validated['metode_pembayaran'] === 'tunai' && $uangDiterima < $totalHarga) {
-            return back()->with('error', 'Uang yang diterima kurang dari total tagihan!');
+        if ($validated['metode_pembayaran'] === 'tunai') {
+            $rawUang = $request->input('uang_diterima');
+            if ($rawUang === null || $rawUang === '') {
+                return back()->with('error', 'Nominal uang yang diterima wajib diisi untuk pembayaran tunai!');
+            }
+            $uangDiterima = (float) $rawUang;
+            if ($uangDiterima < $totalHarga) {
+                return back()->with('error', 'Uang yang diterima (Rp '.number_format($uangDiterima, 0, ',', '.').') kurang dari total tagihan (Rp '.number_format($totalHarga, 0, ',', '.').')!');
+            }
+            $kembalian = max(0, $uangDiterima - $totalHarga);
+        } else {
+            $uangDiterima = $totalHarga;
+            $kembalian = 0.0;
         }
-
-        $kembalian = max(0, $uangDiterima - $totalHarga);
         $dateCode = Carbon::now()->format('Ymd');
         $todayStart = Carbon::today()->startOfDay();
         $paymentCount = Payment::where('tgl_bayar', '>=', $todayStart)->count();

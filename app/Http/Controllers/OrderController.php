@@ -150,6 +150,26 @@ class OrderController extends Controller
         $statusPembayaran = $bayarSekarang ? 'lunas' : 'belum_lunas';
         $metodePembayaran = $bayarSekarang ? $validated['metode_pembayaran'] : null;
 
+        $uangDiterima = null;
+        $kembalian = 0.0;
+
+        if ($bayarSekarang) {
+            if ($metodePembayaran === 'tunai') {
+                $rawUang = $request->input('uang_diterima');
+                if ($rawUang === null || $rawUang === '') {
+                    return back()->withInput()->with('error', 'Nominal uang yang diterima wajib diisi untuk pembayaran tunai!');
+                }
+                $uangDiterima = (float) $rawUang;
+                if ($uangDiterima < $totalHarga) {
+                    return back()->withInput()->with('error', 'Uang yang diterima (Rp '.number_format($uangDiterima, 0, ',', '.').') kurang dari total tagihan (Rp '.number_format($totalHarga, 0, ',', '.').')!');
+                }
+                $kembalian = max(0, $uangDiterima - $totalHarga);
+            } else {
+                $uangDiterima = $totalHarga;
+                $kembalian = 0.0;
+            }
+        }
+
         DB::beginTransaction();
         try {
             $order = Order::create([
@@ -177,9 +197,6 @@ class OrderController extends Controller
 
             // If paid now, record payment
             if ($bayarSekarang) {
-                $uangDiterima = $validated['uang_diterima'] ? (float) $validated['uang_diterima'] : $totalHarga;
-                $kembalian = max(0, $uangDiterima - $totalHarga);
-
                 $paymentCount = Payment::where('tgl_bayar', '>=', $todayStart)->count();
                 $kodePembayaran = 'INV-'.$dateCode.'-'.str_pad($paymentCount + 1, 3, '0', STR_PAD_LEFT);
 

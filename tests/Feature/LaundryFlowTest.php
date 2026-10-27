@@ -204,4 +204,148 @@ class LaundryFlowTest extends TestCase
             'status' => 'siap_diambil',
         ]);
     }
+
+    public function test_cannot_create_order_with_immediate_cash_payment_when_money_is_insufficient(): void
+    {
+        $user = User::factory()->create(['role' => 'kasir']);
+        $customer = Customer::create(['kode_pelanggan' => 'CUST-005', 'nama' => 'Bambang', 'no_hp' => '081234567895']);
+        $service = Service::create([
+            'nama_layanan' => 'Cuci Kiloan Kilat',
+            'jenis' => 'kiloan',
+            'harga' => 25000,
+            'durasi_jam' => 12,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($user)->post(route('orders.store'), [
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'berat_atau_jumlah' => 1,
+            'bayar_sekarang' => '1',
+            'metode_pembayaran' => 'tunai',
+            'uang_diterima' => 24000,
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseMissing('orders', [
+            'customer_id' => $customer->id,
+            'status_pembayaran' => 'lunas',
+        ]);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_can_create_order_with_immediate_cash_payment_when_money_is_sufficient(): void
+    {
+        $user = User::factory()->create(['role' => 'kasir']);
+        $customer = Customer::create(['kode_pelanggan' => 'CUST-006', 'nama' => 'Dewi', 'no_hp' => '081234567896']);
+        $service = Service::create([
+            'nama_layanan' => 'Cuci Kiloan Standar',
+            'jenis' => 'kiloan',
+            'harga' => 25000,
+            'durasi_jam' => 24,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($user)->post(route('orders.store'), [
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'berat_atau_jumlah' => 1,
+            'bayar_sekarang' => '1',
+            'metode_pembayaran' => 'tunai',
+            'uang_diterima' => 30000,
+        ]);
+
+        $response->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('orders', [
+            'customer_id' => $customer->id,
+            'status_pembayaran' => 'lunas',
+            'total_harga' => 25000,
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'jumlah_bayar' => 25000,
+            'uang_diterima' => 30000,
+            'kembalian' => 5000,
+            'status' => 'lunas',
+        ]);
+    }
+
+    public function test_cannot_settle_unpaid_order_with_insufficient_cash(): void
+    {
+        $user = User::factory()->create(['role' => 'kasir']);
+        $customer = Customer::create(['kode_pelanggan' => 'CUST-007', 'nama' => 'Rina', 'no_hp' => '081234567897']);
+        $service = Service::create([
+            'nama_layanan' => 'Cuci Bedcover',
+            'jenis' => 'satuan',
+            'harga' => 25000,
+            'durasi_jam' => 24,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'kode_order' => 'ORD-TEST-007',
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'berat_atau_jumlah' => 1,
+            'harga_per_satuan' => 25000,
+            'total_harga' => 25000,
+            'tgl_masuk' => now(),
+            'estimasi_selesai' => now()->addDay(),
+            'status_cucian' => 'diterima',
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('payments.store', $order), [
+            'metode_pembayaran' => 'tunai',
+            'uang_diterima' => 24000,
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_can_settle_unpaid_order_with_sufficient_cash(): void
+    {
+        $user = User::factory()->create(['role' => 'kasir']);
+        $customer = Customer::create(['kode_pelanggan' => 'CUST-008', 'nama' => 'Agus', 'no_hp' => '081234567898']);
+        $service = Service::create([
+            'nama_layanan' => 'Cuci Boneka',
+            'jenis' => 'satuan',
+            'harga' => 25000,
+            'durasi_jam' => 24,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'kode_order' => 'ORD-TEST-008',
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'berat_atau_jumlah' => 1,
+            'harga_per_satuan' => 25000,
+            'total_harga' => 25000,
+            'tgl_masuk' => now(),
+            'estimasi_selesai' => now()->addDay(),
+            'status_cucian' => 'diterima',
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('payments.store', $order), [
+            'metode_pembayaran' => 'tunai',
+            'uang_diterima' => 30000,
+        ]);
+
+        $response->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status_pembayaran' => 'lunas',
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'jumlah_bayar' => 25000,
+            'uang_diterima' => 30000,
+            'kembalian' => 5000,
+            'status' => 'lunas',
+        ]);
+    }
 }

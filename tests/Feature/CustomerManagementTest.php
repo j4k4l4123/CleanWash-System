@@ -118,4 +118,43 @@ class CustomerManagementTest extends TestCase
         $newCode = Customer::generateKodePelanggan();
         $this->assertEquals('CUST-0003', $newCode);
     }
+
+    public function test_admin_can_see_delete_button_and_delete_customer_from_show_page(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = Customer::create([
+            'kode_pelanggan' => 'CUST-0001',
+            'nama' => 'Pelanggan Hapus',
+            'no_hp' => '081234567899',
+            'alamat' => 'Jl. Uji No. 9',
+        ]);
+
+        $showResponse = $this->actingAs($admin)->get(route('customers.show', $customer));
+        $showResponse->assertStatus(200);
+        $showResponse->assertSee(route('customers.destroy', $customer));
+        $showResponse->assertSee('Hapus');
+
+        $deleteResponse = $this->actingAs($admin)->delete(route('customers.destroy', $customer));
+        $deleteResponse->assertRedirect(route('customers.index'));
+        $deleteResponse->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('customers', [
+            'id' => $customer->id,
+        ]);
+    }
+
+    public function test_kasir_cannot_see_delete_button_on_show_page(): void
+    {
+        $kasir = User::factory()->kasir()->create();
+        $customer = Customer::create([
+            'kode_pelanggan' => 'CUST-0001',
+            'nama' => 'Pelanggan Tetap',
+            'no_hp' => '081234567899',
+            'alamat' => 'Jl. Mawar No. 5',
+        ]);
+
+        $showResponse = $this->actingAs($kasir)->get(route('customers.show', $customer));
+        $showResponse->assertStatus(200);
+        $showResponse->assertDontSee('Hapus');
+    }
 }

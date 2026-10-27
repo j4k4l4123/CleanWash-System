@@ -128,7 +128,7 @@
                     </div>
 
                     <div id="kembalianAlert" class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between">
-                        <span>Kembalian Kasir:</span>
+                        <span id="kembalianLabel">Kembalian Kasir:</span>
                         <span id="kembalianDisplay" class="text-sm font-bold font-mono">Rp 0</span>
                     </div>
                 </div>
@@ -259,9 +259,22 @@
         if (method !== 'tunai') return;
 
         const uangInput = document.getElementById('uang_diterima');
+        const kembalianAlert = document.getElementById('kembalianAlert');
+        const kembalianLabel = document.getElementById('kembalianLabel');
+        const kembalianDisplay = document.getElementById('kembalianDisplay');
+
         const received = parseFloat(uangInput.value) || 0;
-        const kembalian = Math.max(0, received - currentTotal);
-        document.getElementById('kembalianDisplay').innerText = 'Rp ' + kembalian.toLocaleString('id-ID');
+        if (received < currentTotal) {
+            const kurang = currentTotal - received;
+            kembalianAlert.className = 'p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between';
+            kembalianLabel.innerText = 'Uang Kurang:';
+            kembalianDisplay.innerText = '- Rp ' + kurang.toLocaleString('id-ID');
+        } else {
+            const kembalian = received - currentTotal;
+            kembalianAlert.className = 'p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between';
+            kembalianLabel.innerText = 'Kembalian Kasir:';
+            kembalianDisplay.innerText = 'Rp ' + kembalian.toLocaleString('id-ID');
+        }
     }
 
     // Modal Quick Customer
@@ -338,7 +351,21 @@
 
         const form = document.getElementById('orderForm');
         if (form) {
-            form.addEventListener('submit', function() {
+            form.addEventListener('submit', function(e) {
+                const bayarSekarang = document.getElementById('bayar_sekarang');
+                const metode = document.getElementById('metode_pembayaran').value;
+                const uangInput = document.getElementById('uang_diterima');
+
+                if (bayarSekarang && bayarSekarang.checked && metode === 'tunai') {
+                    const received = parseFloat(uangInput.value) || 0;
+                    if (received < currentTotal) {
+                        e.preventDefault();
+                        alert('Uang yang diterima (Rp ' + received.toLocaleString('id-ID') + ') kurang dari total tagihan (Rp ' + currentTotal.toLocaleString('id-ID') + ')!');
+                        uangInput.focus();
+                        return false;
+                    }
+                }
+
                 const btn = form.querySelector('button[type="submit"]');
                 if (btn) {
                     btn.disabled = true;

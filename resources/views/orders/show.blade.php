@@ -284,7 +284,7 @@
                                 Tagihan sebesar <span class="font-bold">Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span> belum dibayar.
                             </div>
 
-                            <form action="{{ route('payments.store', $order) }}" method="POST" class="space-y-3">
+                            <form action="{{ route('payments.store', $order) }}" method="POST" id="settlePaymentForm" class="space-y-3">
                                 @csrf
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-700 uppercase mb-1">Metode Bayar</label>
@@ -406,8 +406,32 @@
 
     function calcSettleKembalian() {
         const val = parseFloat(document.getElementById('settleUangDiterima').value) || 0;
-        const change = Math.max(0, val - totalHargaOrder);
-        document.getElementById('settleKembalianText').innerText = 'Kembalian: Rp ' + change.toLocaleString('id-ID');
+        const text = document.getElementById('settleKembalianText');
+        if (val < totalHargaOrder) {
+            const kurang = totalHargaOrder - val;
+            text.className = 'text-[11px] text-rose-600 font-semibold mt-1';
+            text.innerText = 'Uang Kurang: - Rp ' + kurang.toLocaleString('id-ID');
+        } else {
+            const change = val - totalHargaOrder;
+            text.className = 'text-[11px] text-emerald-700 font-semibold mt-1';
+            text.innerText = 'Kembalian: Rp ' + change.toLocaleString('id-ID');
+        }
+    }
+
+    const settleForm = document.getElementById('settlePaymentForm');
+    if (settleForm) {
+        settleForm.addEventListener('submit', function(e) {
+            const method = document.getElementById('payMethodSelect').value;
+            if (method === 'tunai') {
+                const val = parseFloat(document.getElementById('settleUangDiterima').value) || 0;
+                if (val < totalHargaOrder) {
+                    e.preventDefault();
+                    alert('Uang yang diterima (Rp ' + val.toLocaleString('id-ID') + ') kurang dari total tagihan (Rp ' + totalHargaOrder.toLocaleString('id-ID') + ')!');
+                    document.getElementById('settleUangDiterima').focus();
+                    return false;
+                }
+            }
+        });
     }
 </script>
 @endpush
