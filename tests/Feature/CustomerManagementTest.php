@@ -17,7 +17,7 @@ class CustomerManagementTest extends TestCase
     {
         $kasir = User::factory()->kasir()->create();
 
-        $response = $this->actingAs($kasir)->post('/customers', [
+        $response = $this->actingAs($kasir)->post(route('customers.store'), [
             'nama' => 'Pelanggan Baru',
             'no_hp' => '081234567890',
             'alamat' => 'Jl. Merdeka No. 1',
@@ -240,16 +240,16 @@ class CustomerManagementTest extends TestCase
         $editRes->assertSee('id="customerModal"', false);
         $editRes->assertSee('+ Tambah Pelanggan Baru');
 
-        // Customers index page
+        // Customers index page (no quick customer button/modal)
         $indexRes = $this->actingAs($kasir)->get(route('customers.index'));
         $indexRes->assertStatus(200);
-        $indexRes->assertSee('id="customerModal"', false);
-        $indexRes->assertSee('Tambah Cepat');
+        $indexRes->assertDontSee('id="customerModal"', false);
+        $indexRes->assertDontSee('Tambah Cepat');
 
-        // Dashboard page
+        // Dashboard page (no quick customer button/modal)
         $dashRes = $this->actingAs($kasir)->get(route('dashboard'));
         $dashRes->assertStatus(200);
-        $dashRes->assertSee('id="customerModal"', false);
-        $dashRes->assertSee('+ Pelanggan Cepat');
+        $dashRes->assertDontSee('id="customerModal"', false);
+        $dashRes->assertDontSee('+ Pelanggan Cepat');
     }
 }

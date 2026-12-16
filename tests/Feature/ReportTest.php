@@ -17,24 +17,24 @@ class ReportTest extends TestCase
 
     public function test_guest_cannot_access_reports(): void
     {
-        $this->get('/reports')->assertRedirect('/login');
-        $this->get('/reports/print')->assertRedirect('/login');
+        $this->get(route('reports.index'))->assertRedirect('/login');
+        $this->get(route('reports.print'))->assertRedirect('/login');
     }
 
     public function test_pekerja_cannot_access_reports(): void
     {
         $pekerja = User::factory()->pekerja()->create();
 
-        $this->actingAs($pekerja)->get('/reports')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/reports/print')->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('reports.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('reports.print'))->assertStatus(403);
     }
 
     public function test_kasir_cannot_access_reports(): void
     {
         $kasir = User::factory()->kasir()->create();
 
-        $this->actingAs($kasir)->get('/reports')->assertStatus(403);
-        $this->actingAs($kasir)->get('/reports/print')->assertStatus(403);
+        $this->actingAs($kasir)->get(route('reports.index'))->assertStatus(403);
+        $this->actingAs($kasir)->get(route('reports.print'))->assertStatus(403);
 
         // Kasir cannot see Laporan Keuangan in navigation
         $response = $this->actingAs($kasir)->get(route('orders.index'));
@@ -45,11 +45,11 @@ class ReportTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->get('/reports')->assertStatus(200)->assertSee('Laporan');
-        $this->actingAs($admin)->get('/reports/print')->assertStatus(200)->assertSee('CLEANWASH MANAGEMENT LAUNDRY');
+        $this->actingAs($admin)->get(route('reports.index'))->assertStatus(200)->assertSee('Laporan');
+        $this->actingAs($admin)->get(route('reports.print'))->assertStatus(200)->assertSee('CLEANWASH MANAGEMENT LAUNDRY');
 
         // Admin sees Laporan Keuangan in navigation
-        $response = $this->actingAs($admin)->get('/reports');
+        $response = $this->actingAs($admin)->get(route('reports.index'));
         $response->assertSee('Laporan Keuangan');
     }
 
@@ -107,7 +107,7 @@ class ReportTest extends TestCase
             'status_pembayaran' => 'belum_lunas',
         ]);
 
-        $response = $this->actingAs($admin)->get('/reports?period=today');
+        $response = $this->actingAs($admin)->get(route('reports.index', ['period' => 'today']));
 
         $response->assertStatus(200);
         $response->assertSee('Rp 30.000'); // Omzet lunas

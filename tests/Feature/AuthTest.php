@@ -90,7 +90,7 @@ class AuthTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->post('/logout');
+        $response = $this->actingAs($user)->post(route('logout'));
 
         $this->assertGuest();
         $response->assertRedirect(route('login'));
@@ -101,7 +101,7 @@ class AuthTest extends TestCase
      */
     public function test_unauthenticated_users_are_redirected_to_login(): void
     {
-        $response = $this->get('/dashboard');
+        $response = $this->get(route('dashboard'));
 
         $response->assertRedirect(route('login'));
     }

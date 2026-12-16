@@ -33,23 +33,23 @@ class WorkerRoleTest extends TestCase
     {
         $pekerja = User::factory()->pekerja()->create();
 
-        $response = $this->actingAs($pekerja)->get('/dashboard');
+        $response = $this->actingAs($pekerja)->get(route('dashboard'));
         $response->assertRedirect(route('orders.index'));
 
         $rootResponse = $this->actingAs($pekerja)->get('/');
-        $rootResponse->assertRedirect(route('orders.index'));
+        $rootResponse->assertRedirect(route('dashboard'));
     }
 
     public function test_pekerja_cannot_access_restricted_modules(): void
     {
         $pekerja = User::factory()->pekerja()->create();
 
-        $this->actingAs($pekerja)->get('/customers')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/services')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/payments')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/reports')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/users')->assertStatus(403);
-        $this->actingAs($pekerja)->get('/orders/create')->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('customers.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('services.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('payments.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('reports.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('users.index'))->assertStatus(403);
+        $this->actingAs($pekerja)->get(route('orders.create'))->assertStatus(403);
     }
 
     public function test_pekerja_only_sees_orders_with_status_diterima(): void
@@ -94,7 +94,7 @@ class WorkerRoleTest extends TestCase
             'status_pembayaran' => 'lunas',
         ]);
 
-        $response = $this->actingAs($pekerja)->get('/orders');
+        $response = $this->actingAs($pekerja)->get(route('orders.index'));
         $response->assertStatus(200);
         $response->assertSee('ORD-TEST-001');
         $response->assertDontSee('ORD-TEST-002');
@@ -110,7 +110,7 @@ class WorkerRoleTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $response = $this->actingAs($admin)->post('/users', [
+        $response = $this->actingAs($admin)->post(route('users.store'), [
             'name' => 'Staf Baru',
             'email' => 'staf@laundry.test',
             'password' => 'password123',
@@ -170,7 +170,7 @@ class WorkerRoleTest extends TestCase
             'status_pembayaran' => 'belum_lunas',
         ]);
 
-        $indexResponse = $this->actingAs($pekerja)->get('/orders');
+        $indexResponse = $this->actingAs($pekerja)->get(route('orders.index'));
         $indexResponse->assertStatus(200);
         $indexResponse->assertDontSee('Terima Order Baru');
         $indexResponse->assertDontSee('href="'.route('customers.index').'"', false);
@@ -189,7 +189,7 @@ class WorkerRoleTest extends TestCase
 
         // Kasir tetap bisa melihat tombol Kirim WA dan informasi pembayaran
         $kasir = User::factory()->kasir()->create();
-        $kasirIndexResponse = $this->actingAs($kasir)->get('/orders');
+        $kasirIndexResponse = $this->actingAs($kasir)->get(route('orders.index'));
         $kasirIndexResponse->assertStatus(200);
         $kasirIndexResponse->assertSee('name="status_pembayaran"', false);
         $kasirIndexResponse->assertSee('Belum Lunas');
@@ -232,7 +232,7 @@ class WorkerRoleTest extends TestCase
             'catatan' => 'Jangan pakai pewangi mawar, alergi',
         ]);
 
-        $response = $this->actingAs($pekerja)->get('/orders');
+        $response = $this->actingAs($pekerja)->get(route('orders.index'));
         $response->assertStatus(200);
         $response->assertSee('Catatan');
         $response->assertSee('Jangan pakai pewangi mawar, alergi');

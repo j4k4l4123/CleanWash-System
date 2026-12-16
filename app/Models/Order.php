@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    use HasEncryptedRouteKey;
     protected $fillable = [
         'kode_order',
         'customer_id',

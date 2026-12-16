@@ -14,7 +14,7 @@ class RoleManagementTest extends TestCase
 
     public function test_guest_cannot_access_user_management(): void
     {
-        $response = $this->get('/users');
+        $response = $this->get(route('users.index'));
 
         $response->assertRedirect('/login');
     }
@@ -23,7 +23,7 @@ class RoleManagementTest extends TestCase
     {
         $kasir = User::factory()->kasir()->create();
 
-        $response = $this->actingAs($kasir)->get('/users');
+        $response = $this->actingAs($kasir)->get(route('users.index'));
 
         $response->assertStatus(403);
     }
@@ -33,7 +33,7 @@ class RoleManagementTest extends TestCase
         $admin = User::factory()->admin()->create(['name' => 'Super Admin']);
         $kasir = User::factory()->kasir()->create(['name' => 'Petugas Kasir']);
 
-        $response = $this->actingAs($admin)->get('/users');
+        $response = $this->actingAs($admin)->get(route('users.index'));
 
         $response->assertStatus(200);
         $response->assertSee('Kelola Petugas & Pengguna');
@@ -45,7 +45,7 @@ class RoleManagementTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $response = $this->actingAs($admin)->post('/users', [
+        $response = $this->actingAs($admin)->post(route('users.store'), [
             'name' => 'Kasir Baru',
             'email' => 'kasirbaru@laundry.test',
             'password' => 'password123',

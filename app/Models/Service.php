@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 
 class Service extends Model
 {
+    use HasEncryptedRouteKey;
     protected $fillable = [
         'nama_layanan',
         'jenis',

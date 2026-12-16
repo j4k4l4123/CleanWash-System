@@ -20,7 +20,7 @@ class LaundryFlowTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/dashboard');
+        $response = $this->actingAs($user)->get(route('dashboard'));
 
         $response->assertStatus(200);
         $response->assertSee('CleanWash');
@@ -64,24 +64,24 @@ class LaundryFlowTest extends TestCase
         ]);
 
         // Update to siap_diambil
-        $response = $this->actingAs($user)->post("/orders/{$order->id}/update-status", [
+        $response = $this->actingAs($user)->post(route('orders.update-status', $order), [
             'status_cucian' => 'siap_diambil',
             'keterangan' => 'Selesai dicuci dan siap diambil',
         ]);
 
-        $response->assertRedirect("/orders/{$order->id}");
+        $response->assertRedirect(route('orders.show', $order));
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,
             'status_cucian' => 'siap_diambil',
         ]);
 
         // Update to selesai
-        $response = $this->actingAs($user)->post("/orders/{$order->id}/update-status", [
+        $response = $this->actingAs($user)->post(route('orders.update-status', $order), [
             'status_cucian' => 'selesai',
             'keterangan' => 'Sudah diambil pelanggan',
         ]);
 
-        $response->assertRedirect("/orders/{$order->id}");
+        $response->assertRedirect(route('orders.show', $order));
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,
             'status_cucian' => 'selesai',
@@ -116,7 +116,7 @@ class LaundryFlowTest extends TestCase
         ]);
 
         foreach (['proses_cuci', 'pengeringan', 'setrika'] as $invalidStatus) {
-            $response = $this->actingAs($user)->post("/orders/{$order->id}/update-status", [
+            $response = $this->actingAs($user)->post(route('orders.update-status', $order), [
                 'status_cucian' => $invalidStatus,
             ]);
 
@@ -151,7 +151,7 @@ class LaundryFlowTest extends TestCase
             'status_pembayaran' => 'belum_lunas',
         ]);
 
-        $response = $this->actingAs($user)->get("/orders/{$order->id}");
+        $response = $this->actingAs($user)->get(route('orders.show', $order));
 
         $response->assertStatus(200);
         $response->assertSee('1. Diterima');

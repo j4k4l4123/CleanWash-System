@@ -140,6 +140,7 @@
         try {
             const res = await fetch(QUICK_CUST_CONFIG.quickStoreUrl, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': QUICK_CUST_CONFIG.csrfToken,

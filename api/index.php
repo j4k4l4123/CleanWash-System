@@ -44,6 +44,10 @@ if ((isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PRO
     $_SERVER['SERVER_PORT'] = 443;
 }
 
+// Prevent Symfony from stripping /api prefix when Vercel invokes /api/index.php
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 // Forward execution to Laravel's public entrypoint
 try {
     require __DIR__.'/../public/index.php';
